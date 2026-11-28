@@ -76,8 +76,8 @@ internal sealed class Launcher
                 {
                     // Explorer titles only show the folder name; only reuse a window that really shows this path.
                     var folders = WindowCapture.ExplorerFolders();
-                    var want = item.Target.Trim().TrimEnd('\\');
-                    candidates = candidates.Where(w => folders.TryGetValue(w.Handle, out var path) && string.Equals(path.TrimEnd('\\'), want, StringComparison.OrdinalIgnoreCase));
+                    var want = FolderKey(item.Target);
+                    candidates = candidates.Where(w => folders.TryGetValue(w.Handle, out var path) && string.Equals(FolderKey(path), want, StringComparison.OrdinalIgnoreCase));
                 }
                 var existing = WindowMatcher.FindExisting(rule, candidates, claimed);
                 if (existing != null)
@@ -149,6 +149,8 @@ internal sealed class Launcher
                     WindowTools.Place(p.Handle, p.Item.Layout, screens, out _);
         }
     }
+
+    private static string FolderKey(string path) => path.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
 
     private static void PlaceWithNote(long handle, WorkspaceItem item, List<ScreenInfo> screens, RunRecord record)
     {

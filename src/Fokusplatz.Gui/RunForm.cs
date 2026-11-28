@@ -222,7 +222,8 @@ public sealed class RunForm : Form
     {
         var m = new ContextMenuStrip { Font = Ui.Base };
         bool pathItem = it.Kind != ItemKind.Webseite && !Launching.IsShellTarget(it.Target);
-        if (pathItem && Launching.Check(it) != null)
+        bool failed = _results.TryGetValue(it.Id, out var res) && res.Status is ItemStatus.NichtGefunden or ItemStatus.Fehler;
+        if (pathItem && (failed || Launching.Check(it) != null))
         {
             m.Items.Add("Automatisch suchen …", null, (_, _) => Relocate(it, search: true));
             m.Items.Add("Speicherort selbst wählen …", null, (_, _) => Relocate(it, search: false));
