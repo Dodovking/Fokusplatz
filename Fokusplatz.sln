@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{36B7CE06
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fokusplatz.Tests", "tests\Fokusplatz.Tests\Fokusplatz.Tests.csproj", "{5029BB1B-995E-4640-BDEB-76A90FA025C4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fokusplatz.Gui", "src\Fokusplatz.Gui\Fokusplatz.Gui.csproj", "{BD14B141-1D39-4663-8260-86566A612B57}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +30,14 @@ Global
 		{5029BB1B-995E-4640-BDEB-76A90FA025C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5029BB1B-995E-4640-BDEB-76A90FA025C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5029BB1B-995E-4640-BDEB-76A90FA025C4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD14B141-1D39-4663-8260-86566A612B57}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD14B141-1D39-4663-8260-86566A612B57}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD14B141-1D39-4663-8260-86566A612B57}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD14B141-1D39-4663-8260-86566A612B57}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{5ADDF666-AF36-4860-8A4D-B3EFC98E2755} = {823ED45A-4C98-4145-B067-36EE3C397EF8}
 		{5029BB1B-995E-4640-BDEB-76A90FA025C4} = {36B7CE06-8D1A-4945-BE93-E9A9663D057C}
+		{BD14B141-1D39-4663-8260-86566A612B57} = {823ED45A-4C98-4145-B067-36EE3C397EF8}
 	EndGlobalSection
 EndGlobal

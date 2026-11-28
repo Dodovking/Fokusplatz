@@ -244,14 +244,22 @@ public static class Ui
     public static Color Blend(Color a, Color b, float t) => Color.FromArgb(
         (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
 
-    public static Color StateColor(JobState s) => s switch
+    public static Color StatusColor(ItemStatus s) => s switch
     {
-        JobState.Idle => Theme.P.Success,
-        JobState.Working or JobState.Starting => Theme.P.Accent,
-        JobState.TargetMissing or JobState.SourceMissing => Theme.P.Warning,
-        JobState.Error => Theme.P.Danger,
+        ItemStatus.Geoeffnet or ItemStatus.Angeordnet or ItemStatus.Wiederverwendet => Theme.P.Success,
+        ItemStatus.WirdGeoeffnet => Theme.P.Accent,
+        ItemStatus.FensterNichtErkannt => Theme.P.Warning,
+        ItemStatus.NichtGefunden or ItemStatus.Fehler => Theme.P.Danger,
         _ => Theme.P.Muted,
     };
+
+    public static Color ParseColor(string hex)
+    {
+        try { return ColorTranslator.FromHtml(hex); } catch { return Theme.P.Accent; }
+    }
+
+    public static readonly Font Icons = new("Segoe MDL2 Assets", 11f);
+    public static Font IconFont(float size) => new("Segoe MDL2 Assets", size);
 
     public static Color EffectiveBack(Control c)
     {
