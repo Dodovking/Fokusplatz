@@ -84,7 +84,7 @@ public sealed class WorkspaceCard : Card
 
         // item chips
         int cx = x, cy = Ui.S(78), maxX = Width - Ui.S(18);
-        using var chipFont = Ui.Small;
+        var chipFont = Ui.Small;
         using var glyphFont = Ui.IconFont(8.5f);
         var items = _ws.Items.Where(i => i.Enabled).ToList();
         for (int i = 0; i < items.Count; i++)

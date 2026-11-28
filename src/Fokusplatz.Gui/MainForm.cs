@@ -247,12 +247,12 @@ public sealed class MainForm : Form
         m.Items.Add("Bearbeiten …", null, (_, _) => EditWorkspace(ws));
         m.Items.Add("Fensterpositionen jetzt übernehmen", null, (_, _) => CaptureNow(ws));
         m.Items.Add(new ToolStripSeparator());
-        m.Items.Add("Duplizieren", null, (_, _) => { var copy = _store.Duplicate(ws); _store.Save(); EditWorkspace(copy); });
+        m.Items.Add("Duplizieren", null, (_, _) => { var copy = _store.Duplicate(ws); EditWorkspace(copy); });
         m.Items.Add("Exportieren …", null, (_, _) => ExportToFile([ws], ws.Name));
         m.Items.Add("Desktop-Verknüpfung erstellen", null, (_, _) => CreateShortcut(ws));
         int idx = _store.Data.Workspaces.IndexOf(ws);
-        if (idx > 0) m.Items.Add("Nach oben", null, (_, _) => { _store.Move(ws, -1); _store.Save(); });
-        if (idx < _store.Data.Workspaces.Count - 1) m.Items.Add("Nach unten", null, (_, _) => { _store.Move(ws, 1); _store.Save(); });
+        if (idx > 0) m.Items.Add("Nach oben", null, (_, _) => { _store.Move(ws, -1); });
+        if (idx < _store.Data.Workspaces.Count - 1) m.Items.Add("Nach unten", null, (_, _) => { _store.Move(ws, 1); });
         m.Items.Add(new ToolStripSeparator());
         var del = m.Items.Add("Löschen …", null, (_, _) => DeleteWorkspace(ws));
         del.ForeColor = Theme.P.Danger;
@@ -280,7 +280,6 @@ public sealed class MainForm : Form
         if (f.ShowDialog(this) == DialogResult.OK)
         {
             _store.Add(f.Result);
-            _store.Save();
         }
     }
 
@@ -302,7 +301,6 @@ public sealed class MainForm : Form
         if (MessageBox.Show(this, $"„{ws.Name}“ wirklich löschen?\n\nDeine Programme und Dateien bleiben unverändert – nur der gespeicherte Arbeitsplatz wird entfernt.",
                 "Arbeitsplatz löschen", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         _store.Remove(ws);
-        _store.Save();
     }
 
     private void CaptureNow(Workspace ws)
@@ -423,7 +421,6 @@ public sealed class MainForm : Form
                 replace = a == DialogResult.No;
             }
             var added = _store.Import(list, replace);
-            _store.Save();
             int missing = added.Sum(w => w.Items.Count(i => Launching.Check(i) != null));
             var msg = added.Count == 1 ? "1 Arbeitsplatz importiert." : $"{added.Count} Arbeitsplätze importiert.";
             if (missing > 0) msg += $"\n\n{missing} Element(e) wurden auf diesem PC nicht gefunden. Sie sind in der Übersicht markiert und lassen sich beim Bearbeiten neu zuordnen.";

@@ -53,6 +53,7 @@ internal static class Program
         if (store.Data.Settings.StartWithWindows) Autostart.Set(true, dataDir);
 
         using var form = new MainForm(store, log, dataDir, Updater.SourceUrl(args)) { StartArgs = args };
+        _ = form.Handle;
         var waiter = new Thread(() =>
         {
             while (true)
@@ -60,7 +61,7 @@ internal static class Program
                 showEvent.WaitOne();
                 string? name = null;
                 try { if (File.Exists(startFile)) { name = File.ReadAllText(startFile); File.Delete(startFile); } } catch { }
-                try { form.BeginInvoke(() => { if (name != null) form.StartByName(name); else form.ShowWindow(); }); } catch { return; }
+                try { form.BeginInvoke(() => { if (name != null) form.StartByName(name); else form.ShowWindow(); }); } catch (ObjectDisposedException) { return; } catch (InvalidOperationException) { }
             }
         }) { IsBackground = true };
         waiter.Start();

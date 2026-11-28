@@ -61,11 +61,21 @@ public static class WindowMatcher
     /// A window that appeared after the launch (not in <paramref name="before"/>, not claimed).
     /// With <paramref name="allowFallback"/> also accepts new windows that only carry the item name in the title.
     /// </summary>
-    public static WindowInfo? FindNew(WindowRule rule, IEnumerable<WindowInfo> windows, ISet<long> before, ISet<long> claimed, bool allowFallback)
+    /// <param name="beforeTitles">Titles of the windows in <paramref name="before"/> at launch time. A window whose title changed and now
+    /// matches exactly counts as well – e.g. an editor that opened the file as a tab in its existing window.</param>
+    public static WindowInfo? FindNew(WindowRule rule, IEnumerable<WindowInfo> windows, ISet<long> before, ISet<long> claimed, bool allowFallback,
+        IReadOnlyDictionary<long, string>? beforeTitles = null)
     {
-        var fresh = windows.Where(w => !before.Contains(w.Handle) && !claimed.Contains(w.Handle)).ToList();
+        var all = windows.Where(w => !claimed.Contains(w.Handle)).ToList();
+        var fresh = all.Where(w => !before.Contains(w.Handle)).ToList();
         var hit = fresh.FirstOrDefault(rule.Matches);
         if (hit != null) return hit;
+        if (beforeTitles != null && rule.TitleContains != null)
+        {
+            hit = all.FirstOrDefault(w => before.Contains(w.Handle) && beforeTitles.TryGetValue(w.Handle, out var old) && old != w.Title
+                                          && rule.Matches(w) && !rule.Matches(w with { Title = old }));
+            if (hit != null) return hit;
+        }
         if (!allowFallback) return null;
         hit = fresh.FirstOrDefault(rule.MatchesFallback);
         if (hit != null) return hit;

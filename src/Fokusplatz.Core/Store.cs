@@ -61,12 +61,28 @@ public sealed class Store
         var d = JsonSerializer.Deserialize<FokusData>(json, Json) ?? throw new InvalidDataException("leer");
         d.Workspaces ??= [];
         d.Settings ??= new AppSettings();
-        foreach (var w in d.Workspaces)
-        {
-            w.Items ??= [];
-            foreach (var i in w.Items) i.Urls ??= [];
-        }
+        d.Workspaces.RemoveAll(w => w == null);
+        foreach (var w in d.Workspaces) Normalize(w);
         return d;
+    }
+
+    /// <summary>Replaces nulls from hand-edited or foreign JSON with defaults so later code can rely on them.</summary>
+    private static void Normalize(Workspace w)
+    {
+        w.Name ??= "";
+        w.Description ??= "";
+        w.Color ??= WorkspaceColors.All[0];
+        w.Symbol ??= WorkspaceSymbols.All[0].Glyph;
+        w.Items ??= [];
+        w.Items.RemoveAll(i => i == null);
+        foreach (var i in w.Items)
+        {
+            i.Name ??= "";
+            i.Target ??= "";
+            i.Arguments ??= "";
+            i.Urls ??= [];
+            i.Urls.RemoveAll(u => u == null);
+        }
     }
 
     public void Save()
@@ -173,19 +189,22 @@ public sealed class Store
         {
             var root = doc.RootElement;
             List<Workspace>? list = null;
+            try
+            {
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("workspaces", out var ws) && ws.ValueKind == JsonValueKind.Array)
                 list = ws.Deserialize<List<Workspace>>(Json);
             else if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("items", out _))
                 list = [root.Deserialize<Workspace>(Json)!];
             else if (root.ValueKind == JsonValueKind.Array)
                 list = root.Deserialize<List<Workspace>>(Json);
+            }
+            catch (JsonException e) { throw new InvalidDataException("Die Datei ist keine gültige Fokusplatz-Exportdatei.", e); }
             if (list == null || list.Count == 0 || list.Any(w => w == null))
                 throw new InvalidDataException("In der Datei wurden keine Arbeitsplätze gefunden.");
             foreach (var w in list)
             {
-                w.Items ??= [];
-                foreach (var i in w.Items) i.Urls ??= [];
-                w.Name = (w.Name ?? "").Trim();
+                Normalize(w);
+                w.Name = w.Name.Trim();
                 if (w.Name.Length == 0) w.Name = "Importierter Arbeitsplatz";
             }
             return list;
@@ -204,7 +223,7 @@ public sealed class Store
                 var copy = src.Clone(newIds: true);
                 copy.Id = existing.Id;
                 copy.Name = existing.Name;
-                copy.Hotkey = existing.Hotkey;
+                copy.Hotkey = null;
                 copy.LastUsed = existing.LastUsed;
                 copy.UseCount = existing.UseCount;
                 Data.Workspaces[Data.Workspaces.IndexOf(existing)] = copy;
@@ -214,6 +233,7 @@ public sealed class Store
             {
                 var copy = src.Clone(newIds: true);
                 copy.Name = UniqueName(src.Name);
+                copy.Hotkey = null;
                 Data.Workspaces.Add(copy);
                 added.Add(copy);
             }

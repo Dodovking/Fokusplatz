@@ -12,8 +12,17 @@ public static class Launching
         target.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || target.StartsWith("ms-", StringComparison.OrdinalIgnoreCase) && target.Contains(':');
 
     /// <summary>Null when the item can be started, otherwise what is wrong and what to do.</summary>
+    /// <summary>UNC paths (\\server\share). Probing them makes Windows contact – and possibly authenticate to – that server.</summary>
+    public static bool IsNetworkPath(string? path)
+    {
+        var t = (path ?? "").Trim().Trim('"');
+        return t.StartsWith(@"\\") || t.StartsWith("//");
+    }
+
+    /// <summary>Problems that prevent starting the item, or null. Network paths are not probed (see <see cref="IsNetworkPath"/>); they are reported when starting.</summary>
     public static ItemProblem? Check(WorkspaceItem item)
     {
+        if (item.Kind != ItemKind.Webseite && IsNetworkPath(item.Target)) return null;
         switch (item.Kind)
         {
             case ItemKind.Webseite:
@@ -21,7 +30,7 @@ public static class Launching
                 if (urls.Count == 0) return new("Keine Adresse eingetragen", "Webadresse eintragen, z. B. „trello.com“.");
                 var bad = urls.FirstOrDefault(u => !Urls.IsValid(u));
                 if (bad != null) return new($"Ungültige Adresse „{bad}“", "Adresse prüfen, z. B. „https://beispiel.de“.");
-                if (item.Browser != null && !File.Exists(item.Browser)) return new("Browser nicht gefunden", "Browser neu wählen oder den Standardbrowser verwenden.");
+                if (item.Browser != null && !IsNetworkPath(item.Browser) && !File.Exists(item.Browser)) return new("Browser nicht gefunden", "Browser neu wählen oder den Standardbrowser verwenden.");
                 return null;
             case ItemKind.Ordner:
                 if (string.IsNullOrWhiteSpace(item.Target)) return new("Kein Ordner gewählt", "Ordner auswählen.");

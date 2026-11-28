@@ -80,7 +80,7 @@ public static class WindowCapture
     }
 
     /// <summary>Folder path of each open Explorer window (by window handle).</summary>
-    private static Dictionary<long, string> ExplorerFolders()
+    public static Dictionary<long, string> ExplorerFolders()
     {
         var map = new Dictionary<long, string>();
         try

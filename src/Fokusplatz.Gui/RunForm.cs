@@ -47,7 +47,7 @@ public sealed class RunForm : Form
         for (int i = 0; i < _items.Count; i++)
         {
             _list.Items.Add(_items[i]);
-            if (preview && Launching.Check(_items[i]) == null && !_items[i].AskBeforeStart) _list.Checked.Add(i);
+            if (preview && !_items[i].AskBeforeStart) _list.Checked.Add(i);
         }
         _list.Describe = Describe;
         _list.BorderStyle = BorderStyle.None;
@@ -192,7 +192,7 @@ public sealed class RunForm : Form
         _log.Add(full);
         _log.Save();
         var live = _store.Find(_ws.Id);
-        if (live != null) { _store.MarkUsed(live); _store.Save(); }
+        if (live != null) _store.MarkUsed(live);
         _summary.Text = full.Summary + (full.Problems > 0 ? " · Doppelklick auf ein Element zeigt Lösungen." : "");
         _summary.ForeColor = full.Problems > 0 ? Theme.P.Warning : Theme.P.Success;
         _summary.Tag = "keepcolor";

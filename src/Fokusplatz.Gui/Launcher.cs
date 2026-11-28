@@ -71,7 +71,15 @@ internal sealed class Launcher
 
             if (ws.ReuseOpenWindows)
             {
-                var existing = WindowMatcher.FindExisting(rule, before.Where(w => WindowTools.Exists(w.Handle)), claimed);
+                var candidates = before.Where(w => WindowTools.Exists(w.Handle));
+                if (item.Kind == ItemKind.Ordner)
+                {
+                    // Explorer titles only show the folder name; only reuse a window that really shows this path.
+                    var folders = WindowCapture.ExplorerFolders();
+                    var want = item.Target.Trim().TrimEnd('\\');
+                    candidates = candidates.Where(w => folders.TryGetValue(w.Handle, out var path) && string.Equals(path.TrimEnd('\\'), want, StringComparison.OrdinalIgnoreCase));
+                }
+                var existing = WindowMatcher.FindExisting(rule, candidates, claimed);
                 if (existing != null)
                 {
                     claimed.Add(existing.Handle);
@@ -97,12 +105,12 @@ internal sealed class Launcher
             Thread.Sleep(250);
         }
 
-        WaitAndPlace(pending, beforeSet, claimed, screens, record, TimeSpan.FromSeconds(Math.Clamp(settings.WaitSeconds, 5, 120)), ct);
+        WaitAndPlace(pending, beforeSet, before.ToDictionary(w => w.Handle, w => w.Title), claimed, screens, record, TimeSpan.FromSeconds(Math.Clamp(settings.WaitSeconds, 5, 120)), ct);
         record.Finished = DateTime.Now;
         return record;
     }
 
-    private void WaitAndPlace(List<Pending> pending, HashSet<long> before, HashSet<long> claimed, List<ScreenInfo> screens, RunRecord record, TimeSpan limit, CancellationToken ct)
+    private void WaitAndPlace(List<Pending> pending, HashSet<long> before, Dictionary<long, string> beforeTitles, HashSet<long> claimed, List<ScreenInfo> screens, RunRecord record, TimeSpan limit, CancellationToken ct)
     {
         var deadline = DateTime.Now + limit;
         var placed = new List<Pending>();
@@ -117,7 +125,7 @@ internal sealed class Launcher
                 {
                     bool allowFallback = fallback && DateTime.Now - p.StartedAt > TimeSpan.FromSeconds(3);
                     if (fallback && !allowFallback) continue;
-                    var w = WindowMatcher.FindNew(p.Rule, windows, before, claimed, allowFallback);
+                    var w = WindowMatcher.FindNew(p.Rule, windows, before, claimed, allowFallback, beforeTitles);
                     if (w == null) continue;
                     claimed.Add(w.Handle);
                     p.Handle = w.Handle;
@@ -171,6 +179,12 @@ internal sealed class Launcher
                 {
                     var psi = new ProcessStartInfo(handler) { UseShellExecute = false };
                     foreach (var a in args) psi.ArgumentList.Add(a);
+                    Process.Start(psi)?.Dispose();
+                }
+                else if (handler != null && item.Browser != null)
+                {
+                    var psi = new ProcessStartInfo(handler) { UseShellExecute = false };
+                    foreach (var u in urls) psi.ArgumentList.Add(u);
                     Process.Start(psi)?.Dispose();
                 }
                 else

@@ -108,6 +108,18 @@ public class MatchingTests
     }
 
     [Fact]
+    public void FileOpenedAsTabInExistingWindowIsFound()
+    {
+        var item = new WorkspaceItem { Kind = ItemKind.Datei, Target = @"C:\Docs\notizen.txt" };
+        var rule = WindowMatcher.Build(item, @"C:\Windows\notepad.exe");
+        var before = new HashSet<long> { 1, 2 };
+        var titles = new Dictionary<long, string> { [1] = "alt.txt - Editor", [2] = "notizen.txt - Editor" };
+        var now = new[] { W(1, "notizen.txt - Editor", "notepad"), W(2, "notizen.txt - Editor", "notepad") };
+        Assert.Null(WindowMatcher.FindNew(rule, now, before, new HashSet<long>(), false));
+        Assert.Equal(1, WindowMatcher.FindNew(rule, now, before, new HashSet<long>(), false, titles)!.Handle);
+    }
+
+    [Fact]
     public void ReuseClaimsEachWindowOnce()
     {
         var item = new WorkspaceItem { Kind = ItemKind.Programm, Target = @"C:\VS Code\Code.exe" };
@@ -361,4 +373,42 @@ public class MiscTests
         Assert.Equal("Code", new WorkspaceItem { Kind = ItemKind.Programm, Target = @"C:\VS\Code.exe" }.DisplayName.Replace("\\", "/").Split('/').Last());
         Assert.Equal("Eigener Name", new WorkspaceItem { Kind = ItemKind.Datei, Name = " Eigener Name ", Target = "x" }.DisplayName);
     }
+
+public class ReviewFixTests
+{
+    [Fact]
+    public void ImportNormalizesNullsAndRejectsBadKinds()
+    {
+        var list = Store.ParseImport("""{"name":"A","items":[{"kind":"Programm","target":null,"urls":null}]}""");
+        Assert.Equal("", list[0].Items[0].Target);
+        Assert.NotNull(Launching.Check(list[0].Items[0]));
+        Assert.Throws<InvalidDataException>(() => Store.ParseImport("""{"name":"A","items":[{"kind":"Unsinn"}]}"""));
+    }
+
+    [Fact]
+    public void ImportNeverBringsAHotkey()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "fp-" + Guid.NewGuid());
+        try
+        {
+            var store = new Store(dir);
+            store.Load();
+            store.Add(new Workspace { Name = "A", Hotkey = "Strg+Alt+1" });
+            var imported = new List<Workspace> { new() { Name = "A", Hotkey = "Strg+Alt+2" }, new() { Name = "B", Hotkey = "Strg+Alt+3" } };
+            store.Import(imported, replace: true);
+            Assert.All(store.Data.Workspaces, w => Assert.Null(w.Hotkey));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\datei.txt")]
+    [InlineData("//server/share/datei.txt")]
+    public void NetworkPathsAreNotProbed(string path)
+    {
+        Assert.True(Launching.IsNetworkPath(path));
+        Assert.Null(Launching.Check(new WorkspaceItem { Kind = ItemKind.Datei, Target = path }));
+    }
+}
+
 }
